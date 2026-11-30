@@ -71,7 +71,7 @@ create index menu_items_store_category_idx on public.menu_items (store_id, categ
 
 alter table public.app_settings enable row level security;
 alter table public.buildings enable row level security;
-alter table public.stores enable row level security;
+-- alter table public.stores enable row level security;
 alter table public.menu_categories enable row level security;
 alter table public.menu_items enable row level security;
 
