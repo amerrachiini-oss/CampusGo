@@ -5,9 +5,9 @@ import { useSession } from '../../store/session';
 import type { SessionUser } from '../../types/user';
 import RootNavigator from '../RootNavigator';
 
-function renderAppAs(user: SessionUser | null) {
+async function renderAppAs(user: SessionUser | null) {
   useSession.setState({ user });
-  render(
+  await render(
     <NavigationContainer>
       <RootNavigator />
     </NavigationContainer>,
@@ -23,14 +23,14 @@ const student: SessionUser = {
 
 describe('role-based entry into the app', () => {
   it('shows the welcome screen to someone who is not signed in', async () => {
-    renderAppAs(null);
+    await renderAppAs(null);
 
     expect(await screen.findByText('Delivery to your classroom between classes')).toBeTruthy();
     expect(screen.queryByText('Hi, Maya')).toBeNull();
   });
 
   it('takes a signed-in student to the customer home with the store tabs', async () => {
-    renderAppAs(student);
+    await renderAppAs(student);
 
     expect(await screen.findByText('Hi, Maya')).toBeTruthy();
     expect(screen.getByText('Orders')).toBeTruthy();
@@ -38,13 +38,13 @@ describe('role-based entry into the app', () => {
   });
 
   it('gives staff the same customer app as students', async () => {
-    renderAppAs({ ...student, id: 'staff-1', fullName: 'Rita Khoury', role: 'staff' });
+    await renderAppAs({ ...student, id: 'staff-1', fullName: 'Rita Khoury', role: 'staff' });
 
     expect(await screen.findByText('Hi, Rita')).toBeTruthy();
   });
 
   it('takes a driver with no order to the dashboard that tells them to stay alerted', async () => {
-    renderAppAs({ ...student, id: 'driver-1', fullName: 'Karim Saad', role: 'driver' });
+    await renderAppAs({ ...student, id: 'driver-1', fullName: 'Karim Saad', role: 'driver' });
 
     expect(
       await screen.findByText('You are not assigned to an order right now. Stay alerted!'),

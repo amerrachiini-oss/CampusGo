@@ -1,7 +1,7 @@
 name: Bootstrap Expo project
 
-# One-time setup for chore/expo-app-scaffold: generates the Expo TypeScript project files with
-# SDK-matched package versions, commits them to the branch, then runs every check.
+# One-time setup for chore/expo-app-scaffold: lets npm make the package changes (so package-lock.json stays
+# npm-generated), commits them to the branch, then runs every check. Removed before the branch is merged.
 on:
   push:
     branches: [chore/expo-app-scaffold]
@@ -15,69 +15,49 @@ jobs:
     env:
       CI: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: Generate Expo project files and install packages
+      - name: Sync packages
         run: |
           set -euo pipefail
-          if [ -f package.json ]; then
-            npm ci --no-fund --no-audit
+          npm ci --no-fund --no-audit
+          if node -e "process.exit(require('./package.json').devDependencies['test-renderer'] ? 0 : 1)"; then
             exit 0
           fi
-          tmp="$(mktemp -d)/app"
-          npx --yes create-expo-app@latest "$tmp" --template blank-typescript --no-install
-          cp "$tmp/package.json" "$tmp/app.json" "$tmp/index.ts" "$tmp/.gitignore" .
-          cp -r "$tmp/assets" .
-          printf '\n# local only\n.env\n.claude-run/\n' >> .gitignore
-          node -e "
-            const fs = require('fs');
-            const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-            Object.assign(app.expo, { name: 'CampusGo', slug: 'campusgo' });
-            fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\n');
-            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-            pkg.name = 'campusgo';
-            Object.assign(pkg.scripts, { test: 'jest', typecheck: 'tsc --noEmit', lint: 'eslint .' });
-            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-          "
-          npm install --no-fund --no-audit
-          npx expo install @react-navigation/native @react-navigation/native-stack @react-navigation/bottom-tabs \
-            react-native-screens react-native-safe-area-context @expo/vector-icons zustand \
-            react-dom react-native-web @expo/metro-runtime
-          npx expo install jest-expo jest @types/jest eslint eslint-config-expo -- --save-dev
-          react_version="$(node -p "require('./package.json').dependencies.react")"
-          npm install --save-dev --no-fund --no-audit @testing-library/react-native "react-test-renderer@${react_version}"
+          npx expo install expo-asset
+          npm uninstall --no-fund --no-audit react-test-renderer
+          npm install --save-dev --no-fund --no-audit test-renderer
+          for name in jest jest-expo @types/jest eslint-config-expo; do
+            version="$(node -p "require('./package.json').dependencies['${name}']")"
+            npm install --save-dev --no-fund --no-audit "${name}@${version}"
+          done
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add package.json package-lock.json app.json index.ts .gitignore assets
-          git commit -m 'chore(app): generate Expo TypeScript project files and SDK-matched packages'
+          git add package.json package-lock.json
+          git commit -m 'chore(app): add expo-asset and test-renderer, keep test and lint tools in devDependencies'
           git push
 
       - name: Typecheck
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npx tsc --noEmit
 
       - name: Lint
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npx eslint .
 
       - name: Tests
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npx jest --ci
 
       - name: Web bundle
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npx expo export --platform web --output-dir /tmp/web-export
 
       - name: SDK version check
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: npx expo install --check

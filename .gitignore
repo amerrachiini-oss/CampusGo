@@ -40,6 +40,5 @@ yarn-error.*
 /ios
 /android
 
-# local only
+# local env
 .env
-.claude-run/
