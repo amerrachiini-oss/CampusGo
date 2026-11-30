@@ -107,12 +107,10 @@ select throws_ok(
   'visitors cannot add stores'
 );
 
-update public.menu_items set price_usd = 0.01 where name = 'Lebanese Coffee';
-reset role;
-
-select is(
-  (select price_usd from public.menu_items where name = 'Lebanese Coffee'),
-  1.50::numeric,
+select throws_ok(
+  $$ update public.menu_items set price_usd = 0.01 where name = 'Lebanese Coffee' $$,
+  '42501',
+  null,
   'visitors cannot change prices'
 );
 
