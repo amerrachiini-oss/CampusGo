@@ -43,3 +43,32 @@ jobs:
       - name: SDK version check
         if: ${{ !cancelled() }}
         run: npx expo install --check
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Start Postgres with migrations and seed
+        run: supabase db start
+
+      - name: Database tests
+        if: ${{ !cancelled() }}
+        run: supabase test db
+
+      - name: Schema lint
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level warning --fail-on warning
+
+      - uses: actions/setup-node@v5
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+
+      - name: Seed photos load
+        if: ${{ !cancelled() }}
+        run: node scripts/check-seed-images.mjs

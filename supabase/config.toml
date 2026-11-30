@@ -1,0 +1,4 @@
+project_id = "campusgo"
+
+[db]
+major_version = 17
