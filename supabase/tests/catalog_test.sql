@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 -- The seeded catalog matches the spec (§5, §14.1).
 select results_eq(
@@ -87,6 +87,11 @@ select throws_ok(
 );
 
 -- Access: anyone may browse; nobody outside the backend may change the catalog.
+select table_privs_are(
+  'public', 'menu_items', 'anon', array['SELECT'],
+  'app users can only read the catalog through the API'
+);
+
 set local role anon;
 
 select isnt_empty(

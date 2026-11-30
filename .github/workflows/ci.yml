@@ -51,7 +51,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.4.0
 
       - name: Start Postgres with migrations and seed
         run: supabase db start

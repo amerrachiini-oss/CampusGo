@@ -31,7 +31,7 @@ create table public.stores (
 );
 comment on column public.stores.kind is 'catalog: menu of items; print: the print job builder.';
 comment on column public.stores.opens_at is 'Campus local time (Asia/Beirut).';
-create index stores_sort_idx on public.stores (sort_order);
+create index stores_building_idx on public.stores (building_id);
 
 create table public.menu_categories (
   id uuid primary key default gen_random_uuid(),
@@ -74,6 +74,14 @@ alter table public.buildings enable row level security;
 alter table public.stores enable row level security;
 alter table public.menu_categories enable row level security;
 alter table public.menu_items enable row level security;
+
+-- The Data API only sees tables with explicit grants; the catalog is read-only for app users.
+revoke all on public.app_settings, public.buildings, public.stores, public.menu_categories, public.menu_items
+  from anon, authenticated;
+grant select on public.app_settings, public.buildings, public.stores, public.menu_categories, public.menu_items
+  to anon, authenticated;
+grant all on public.app_settings, public.buildings, public.stores, public.menu_categories, public.menu_items
+  to service_role;
 
 create policy "price settings are readable by everyone" on public.app_settings
   for select to anon, authenticated using (true);
