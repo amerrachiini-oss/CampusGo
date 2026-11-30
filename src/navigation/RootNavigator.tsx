@@ -15,7 +15,7 @@ export default function RootNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {!role ? (
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
-      ) : role === 'driver' ? (
+      ) : role === 'nobody' as string ? (
         <Stack.Screen name="Driver" component={DriverTabs} />
       ) : (
         <Stack.Screen name="Customer" component={CustomerTabs} />
